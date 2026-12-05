@@ -1,2 +1,2 @@
 export { SamplePanel } from './ui/SamplePanel';
-export { collect, bottleCount } from './model/bottles';
+export { collect, bottleCount, trustText, trustReason } from './model/bottles';

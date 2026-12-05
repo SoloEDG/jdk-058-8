@@ -1,6 +1,7 @@
 import type { Dive } from '../../../shared/document';
 import { DOCK, WORLD, type Point } from '../../../shared/geometry';
 import { waterAt, visibility } from '../model/field';
+import { paintWake, wakeLegend } from '../../wake/lib/drawWake';
 
 function strokePath(ctx: CanvasRenderingContext2D, points: Point[], color: string, dash: number[] = []) {
   if (points.length < 2) return;
@@ -12,9 +13,10 @@ function dot(ctx: CanvasRenderingContext2D, p: Point, r: number, color: string) 
   ctx.beginPath(); ctx.arc(p.x,p.y,r,0,Math.PI*2); ctx.fillStyle=color; ctx.fill();
 }
 
-export function paintChart(ctx: CanvasRenderingContext2D, base: HTMLCanvasElement, dive: Dive) {
+export function paintChart(ctx: CanvasRenderingContext2D, base: HTMLCanvasElement, dive: Dive, focusedThrust: number | null = null) {
   const { x,y }=dive.vehicle.position;
   ctx.drawImage(base,0,0);
+  paintWake(ctx,dive,focusedThrust);
   const fade=ctx.createRadialGradient(x,y,20,x,y,visibility(waterAt({x,y},dive.time)));
   fade.addColorStop(0,'#06131b00'); fade.addColorStop(.8,'#07131d28'); fade.addColorStop(1,'#050f19ae');
   ctx.fillStyle=fade; ctx.fillRect(0,0,WORLD.width,WORLD.height);
@@ -43,4 +45,15 @@ export function paintChart(ctx: CanvasRenderingContext2D, base: HTMLCanvasElemen
   ctx.save(); ctx.translate(x,y); ctx.rotate(dive.vehicle.heading); ctx.beginPath(); ctx.moveTo(12,0);
   ctx.lineTo(-8,-6);ctx.lineTo(-4,0);ctx.lineTo(-8,6);ctx.closePath();
   ctx.fillStyle='#b4ffe4'; ctx.fill(); ctx.restore();
+  const legend=wakeLegend();
+  const legendColors={ 'trust-clean':'#8ef0d0','trust-ambiguous':'#ecc98a','trust-contaminated':'#f09077' } as Record<string,string>;
+  ctx.font='11px sans-serif';
+  let legendX=14;
+  for(const item of legend) {
+    ctx.fillStyle=legendColors[item.cls];
+    ctx.fillRect(legendX,WORLD.height-22,10,10);
+    ctx.fillStyle='#cfe4e2';
+    ctx.fillText(item.text,legendX+14,WORLD.height-13);
+    legendX+=ctx.measureText(item.text).width+34;
+  }
 }

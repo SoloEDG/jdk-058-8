@@ -7,15 +7,15 @@ import { relief } from '../lib/drawRelief';
 import { paintChart } from '../lib/drawChart';
 import { seabed, visibility, waterAt } from '../model/field';
 
-export function Chart({ dive, navigate }: { dive: Dive; navigate: (p: Point) => void }) {
+export function Chart({ dive, navigate, focusedThrust }: { dive: Dive; navigate: (p: Point) => void; focusedThrust: number | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const base = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx=canvas.current?.getContext('2d');
     if (!ctx) return;
     base.current ??= relief();
-    paintChart(ctx,base.current,dive);
-  },[dive]);
+    paintChart(ctx,base.current,dive,focusedThrust);
+  },[dive,focusedThrust]);
   const p=dive.vehicle.position;
   const fog=visibility(waterAt(p,dive.time));
   return <section className="panel chart">

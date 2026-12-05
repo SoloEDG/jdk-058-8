@@ -1,10 +1,12 @@
-import { BatteryMedium, Navigation, Shield } from 'lucide-react';
+import { BatteryMedium, Navigation, Shield, Wind } from 'lucide-react';
 import { DIRECTION, type Point } from '../../../shared/geometry';
 import type { Dive } from '../../../shared/document';
 import { useDirection } from '../model/useDirection';
+import { flowState } from '../../wake/lib/protocols';
 
 export function Helm({ dive, throttle, setThrottle, move }: { dive: Dive; throttle: number; setThrottle:(n:number)=>void; move:(p:Point)=>void }) {
   const available=dive.outcome==='active';
+  const flow=flowState(dive);
   useDirection(move,available);
   return <section className="panel side-panel">
     <header className="panel-head"><div><Navigation size={17}/><h2>潜航器操控</h2></div><span className="instrument">ROV / 07</span></header>
@@ -12,6 +14,11 @@ export function Helm({ dive, throttle, setThrottle, move }: { dive: Dive; thrott
       <div className="gauges">
         <label><span><BatteryMedium size={15}/>电量</span><strong>{Math.ceil(dive.vehicle.charge)}%</strong><meter min="0" max="100" value={dive.vehicle.charge}/></label>
         <label><span><Shield size={14}/>完整度</span><strong>{Math.ceil(dive.vehicle.hull)}%</strong><meter min="0" max="100" value={dive.vehicle.hull}/></label>
+      </div>
+      <div className={`flow-chip ${flow.upstream?'trust-clean':'trust-ambiguous'}`}>
+        <Wind size={14}/>
+        <span>背景流 {flow.speed.toFixed(1)} m/s · 夹角 {Math.round(flow.angle)}°</span>
+        <strong>{flow.upstream?'背流（逆流）':'顺/横流'}</strong>
       </div>
       <div className="helm-actions">
         <div className="arrows" aria-label="航向">

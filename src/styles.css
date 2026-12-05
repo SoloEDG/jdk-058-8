@@ -102,3 +102,47 @@ dd { margin:0; color:var(--bright); font:16px var(--mono) }
  .fog-label { right:7px }
 }
 @media (prefers-reduced-motion: reduce) { button { transition:none } }
+
+/* ---- 尾迹污染比对 ---- */
+.flow-line,.flow-chip { display:flex; align-items:center; gap:7px; flex-wrap:wrap; padding:7px 9px; border:1px solid var(--edge); background:#0b1b23; border-radius:4px; font-size:12px; color:var(--muted) }
+.flow-line { margin-bottom:9px }
+.flow-line strong,.flow-chip strong { margin-left:auto; font-size:12px }
+.flow-chip { margin:9px 0 }
+.trust-clean { color:#8ef0d0 }
+.trust-ambiguous { color:#ecc98a }
+.trust-contaminated { color:#f09077 }
+.probe-box { border:1px solid #34515a; background:#0e1c25; border-radius:5px; padding:9px 10px; margin-bottom:9px }
+.probe-head { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px }
+.probe-head .action { padding:4px 10px; min-height:32px; font-size:12px }
+.probe-box small { display:block; margin-top:6px; line-height:1.5 }
+.protocol-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px }
+.protocol { display:grid; gap:4px; justify-items:start; text-align:left; padding:8px; min-height:78px; background:#0d202a }
+.protocol strong { font-size:12px; color:#d8ece9 }
+.protocol small { font-size:10.5px; color:var(--muted); line-height:1.4 }
+.protocol:disabled strong { color:var(--muted) }
+.turb-table { border:1px solid var(--edge); border-radius:5px; overflow:hidden }
+.turb-row { display:grid; grid-template-columns:1.05fr .72fr 1fr .95fr; gap:5px; align-items:center; padding:6px 8px; font-size:11.5px; border-top:1px solid var(--edge) }
+.turb-row:first-child { border-top:0 }
+.turb-head { background:#0b1b23; color:var(--muted); font-size:10.5px; text-transform:uppercase; letter-spacing:.06em }
+.turb-row small { display:block; color:var(--muted); font:10px var(--mono) }
+.turb-row .mono { font-family:var(--mono); color:#cfe6e2 }
+.turb-row .mono em { color:#e8a58e; font-style:normal }
+.turb-row > span:last-child { display:flex; flex-direction:column; gap:2px; align-items:flex-start }
+.link { min-height:0; padding:1px 5px; font:10px var(--mono); background:transparent; border:1px solid #4b757c; border-radius:3px; color:inherit }
+.link:hover:not(:disabled) { background:#22464e }
+.empty-note { margin:0; padding:10px; font-size:11.5px; color:var(--muted); line-height:1.6 }
+.accept-note { display:grid; gap:5px; margin-top:9px; padding:8px 10px; border:1px dashed #5d7a72; border-radius:5px; background:#0e1c25 }
+.accept-note strong { font-size:12px; color:var(--amber) }
+.accept-note small { font-size:11px; color:var(--muted); line-height:1.5 }
+.accept-hint { margin:0 0 9px; font-size:11px; color:var(--muted); line-height:1.6 }
+.bottle-grid .trust-clean { border-color:#4f8a78 }
+.bottle-grid .trust-ambiguous { border-color:#9a8050 }
+.bottle-grid .trust-contaminated { border-color:#a05f50 }
+.bottle-grid small .link { margin-left:4px }
+.event-list li.thrust-focus { background:#2a2c1f; border:1px solid #8a7a45; border-radius:4px; padding-left:6px; padding-right:6px }
+.event-list li { align-items:center }
+.event-list .link { margin-left:auto }
+@media(max-width: 560px) {
+ .protocol-grid { grid-template-columns:1fr }
+ .turb-row { grid-template-columns:1fr 1fr; }
+}

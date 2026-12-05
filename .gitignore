@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .DS_Store
+scripts/.sim-test.mjs
 
 # PINRU annotation baseline
 node_modules/

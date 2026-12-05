@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "build": "vite build"
+    "build": "vite build",
+    "sim-test": "esbuild scripts/sim-test.ts --bundle --platform=node --format=esm --outfile=scripts/.sim-test.mjs && node scripts/.sim-test.mjs"
   },
   "dependencies": {
     "react": "^19.2.0",

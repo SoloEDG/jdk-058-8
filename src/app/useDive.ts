@@ -1,17 +1,36 @@
 import { useCallback, useEffect, useState } from 'react';
 import { distance, DOCK, type Point } from '../shared/geometry';
-import type { Channel, Dive } from '../shared/document';
+import type { ApproachMode, Channel, Dive } from '../shared/document';
 import { event, initialDive, planRoute } from '../features/mission';
 import { maneuver } from '../features/pilot';
-import { bottleCount, collect } from '../features/samples';
+import { bottleCount, collect, trustText } from '../features/samples';
 import { newReading, scanCost } from '../features/sensors';
 import { blocked } from '../features/terrain';
+import {
+  applyManeuver, deployProbe, disturbProbe, flowState, measureTurbidity, modeLabel, probeRemaining,
+  protocolCheck, refreshProbe,
+} from '../features/wake/lib/protocols';
+import { settle, verdictLabel, PROBE_SETTLE } from '../features/wake/lib/wake';
 
 function advance(dive:Dive,destination:Point,throttle:number, holdCourse=false) {
+  const from=dive.vehicle.position;
   const result=maneuver(dive.vehicle,destination,dive.time,throttle,holdCourse);
   if (result.vehicle===dive.vehicle) return dive;
   const position=result.vehicle.position;
-  const next={ ...dive, vehicle:result.vehicle, time:result.time, trail:[...dive.trail,position] };
+  const moved=distance(from,position);
+  let next:Dive={ ...dive, vehicle:result.vehicle, trail:[...dive.trail,position] };
+  if (moved>0.5) {
+    const applied=applyManeuver(next,from,position,result.time,throttle);
+    next={ ...applied.dive, vehicle:result.vehicle };
+    const disturbed=disturbProbe(next);
+    next=refreshProbe(disturbed.dive);
+    const t=applied.thrust;
+    next=event(next,'thrust',
+      `T${String(t.id).padStart(2,'0')} 推进 · 推力 ${throttle*25}% · 航距 ${moved.toFixed(0)} m · 沉积 ${t.deposit.toFixed(2)}${disturbed.reset?' · 探头校准被尾迹打断，重新静置':''}`,
+      t.id);
+  } else {
+    next={ ...next, time:result.time };
+  }
   if (!next.vehicle.charge || !next.vehicle.hull) return event({...next,outcome:'lost'},'lost','潜航任务中止');
   if (distance(position,DOCK)<24 && dive.trail.some(p=>distance(p,DOCK)>55)) {
     return event({...next,outcome:'returned',route:null},'dock',`已返回母船 · 带回 ${next.samples.length} 瓶`);
@@ -25,6 +44,7 @@ export function useDive() {
   const [throttle,setThrottle]=useState(3);
   const [channel,setChannel]=useState<Channel>('thermal');
   const [course,setCourse]=useState<Point[]>([]);
+  const [focus,setFocus]=useState<number|null>(null);
   const active=dive.outcome==='active';
 
   useEffect(()=>{
@@ -61,12 +81,43 @@ export function useDive() {
         `${channel==='thermal'?'温度':'化学'}扫描 · ${reading.temperature.toFixed(1)} °C / ${reading.chemical.toFixed(2)} a.u.`);
     });
   }
+  function placeProbe() {
+    setCourse([]);
+    setDive(d=>{
+      if(d.outcome!=='active') return d;
+      const {dive:next,probe,reason}=deployProbe(d);
+      if(!probe) return event(next,'probe',`参考探头布放被拒 · ${reason}`);
+      return event(next,'probe',`参考探头 P01 布放 · 静置 ${PROBE_SETTLE} 秒后校准自然浑浊基线`);
+    });
+  }
+  function recoverProbe() {
+    setCourse([]);
+    setDive(d=>d.probe&&d.outcome==='active'?event({...d,probe:null},'probe','参考探头 P01 已回收'):d);
+  }
+  function measure(mode:ApproachMode) {
+    setCourse([]);
+    setDive(d=>{
+      if(d.outcome!=='active') return d;
+      const guard=protocolCheck(d,mode);
+      if(guard) return event(d,'verify',`${modeLabel[mode]}测量未执行 · ${guard}`);
+      const waited=mode==='wait'?refreshProbe(settle(d,20)):d;
+      const {dive:next,reading,reason}=measureTurbidity(waited,mode);
+      if(!reading) return event(next,'verify',`${modeLabel[mode]}测量未执行 · ${reason}`);
+      const source=reading.thrustId?` · 归因 T${String(reading.thrustId).padStart(2,'0')}`:'';
+      const cover=reading.covered?'探头覆盖':'无探头覆盖';
+      return event(next,'verify',
+        `${modeLabel[mode]} · 浑浊 ${reading.observed.toFixed(3)}（自然 ${reading.natural.toFixed(3)} / 尾迹 ${reading.wake.toFixed(3)}）· ${cover} · ${verdictLabel[reading.verdict]}${source}`,
+        reading.thrustId??undefined);
+    });
+  }
   function sample() {
     setCourse([]);
     setDive(d=>{
       if(d.outcome!=='active'||d.samples.length>=bottleCount||d.vehicle.charge<=2) return d;
       const bottle=collect(d);
-      return event({...d,route:null,samples:[...d.samples,bottle],vehicle:{...d.vehicle,charge:d.vehicle.charge-2}},'sample',`S0${bottle.id} 封存 · ${bottle.verdict}`);
+      const sealed=event({...d,route:null,samples:[...d.samples,bottle],vehicle:{...d.vehicle,charge:d.vehicle.charge-2}},
+        'sample',`S0${bottle.id} 封存 · ${bottle.verdict} · ${trustText[bottle.trust]}`,bottle.thrustId??undefined);
+      return sealed;
     });
   }
   function route() {
@@ -84,7 +135,12 @@ export function useDive() {
     }
   }
   function reset() {
-    setCourse([]); setChannel('thermal'); setDive(initialDive());
+    setCourse([]); setChannel('thermal'); setFocus(null); setDive(initialDive());
   }
-  return {dive,throttle,setThrottle,channel,setChannel,navigate,move,scan,sample,route,follow,reset,following:course.length>0,stop:()=>setCourse([])};
+  return {
+    dive,throttle,setThrottle,channel,setChannel,navigate,move,scan,sample,route,follow,reset,
+    following:course.length>0,stop:()=>setCourse([]),
+    placeProbe,recoverProbe,measure,focus,setFocus,
+    flow:flowState(dive),probeCountdown:probeRemaining(dive),
+  };
 }
